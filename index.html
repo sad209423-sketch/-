@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشفر النصوص الآمن</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        
+        * {
+            font-family: 'Tajawal', 'Segoe UI', sans-serif;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--dark);
+            position: relative;
+            padding-bottom: 15px;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        h2 {
+            margin-top: 0;
+            color: var(--primary);
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 15px;
+            transition: border 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            flex-grow: 1;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button.encrypt {
+            background: var(--primary);
+        }
+        
+        button.decrypt {
+            background: var(--secondary);
+        }
+        
+        button.clear {
+            background: var(--danger);
+        }
+        
+        .output {
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid rgba(46, 204, 113, 0.3);
+        }
+        
+        .settings {
+            background: rgba(52, 152, 219, 0.1);
+            border: 1px solid rgba(52, 152, 219, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .setting-item {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: var(--dark);
+        }
+        
+        input[type="password"],
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.6);
+        }
+        
+        .status {
+            text-align: center;
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .success {
+            background: rgba(46, 204, 113, 0.2);
+            border: 1px solid rgba(46, 204, 113, 0.5);
+            color: #27ae60;
+            display: block;
+        }
+        
+        .error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid rgba(231, 76, 60, 0.5);
+            color: #c0392b;
+            display: block;
+        }
+        
+        .copy-btn {
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--dark);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 5px;
+            transition: all 0.2s;
+        }
+        
+        .copy-btn:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .section {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 مشفر النصوص الآمن</h1>
+        
+        <div class="settings">
+            <h2>⚙️ الإعدادات</h2>
+            <div class="setting-item">
+                <label for="encryptionKey">🔑 مفتاح التشفير:</label>
+                <input type="password" id="encryptionKey" placeholder="أدخل مفتاحًا سريًا قويًا">
+                <small>استخدم مفتاحًا قويًا واحفظه في مكان آمن</small>
+            </div>
+            <div class="setting-item">
+                <label for="encryptionMethod">🗝️ خوارزمية التشفير:</label>
+                <select id="encryptionMethod">
+                    <option value="AES">AES (مستحسن)</option>
+                    <option value="TripleDES">Triple DES</option>
+                    <option value="Rabbit">Rabbit</option>
+                </select>
+            </div>
+        </div>
+        
+        <div id="status" class="status"></div>
+        
+        <div class="section">
+            <h2>📝 التشفير</h2>
+            <textarea id="originalText" placeholder="أدخل النص الأصلي هنا..."></textarea>
+            <div class="btn-group">
+                <button class="encrypt" onclick="encryptText()">تشفير النص</button>
+                <button class="clear" onclick="clearText('originalText')">مسح النص</button>
+            </div>
+            <textarea id="encryptedText" class="output" placeholder="النص المشفر سيظهر هنا..." readonly></textarea>
+            <button class="copy-btn" onclick="copyToClipboard('encryptedText')">نسخ النص المشفر</button>
+        </div>
+        
+        <div class="section">
+            <h2>🔓 فك التشفير</h2>
+            <textarea id="encryptedInput" placeholder="ألصق النص المشفر هنا..."></textarea>
+            <div class="btn-group">
+                <button class="decrypt" onclick="decryptText()">فك التشفير</button>
+                <button class="clear" onclick="clearText('encryptedInput')">مسح النص</button>
+            </div>
+            <textarea id="decryptedText" class="output" placeholder="النص الأصلي سيظهر هنا..." readonly></textarea>
+            <button class="copy-btn" onclick="copyToClipboard('decryptedText')">نسخ النص المفكوك</button>
+        </div>
+        
+        <div class="footer">
+            <p>أداة تشفير آمنة تستخدم خوارزميات قوية مثل AES-256 - يعمل بدون إنترنت بعد التحميل</p>
+            <p>⚠️ لا تستخدم هذه الأداة للمعلومات شديدة الحساسية بدون فهم كامل لعملية التشفير</p>
+        </div>
+    </div>
+
+    <script>
+        // دالة إظهار الحالة
+        function showStatus(message, isError = false) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status ' + (isError ? 'error' : 'success');
+            setTimeout(() => {
+                status.style.opacity = '0';
+                setTimeout(() => {
+                    status.style.display = 'none';
+                    status.style.opacity = '1';
+                }, 500);
+            }, 3000);
+        }
+        
+        // دالة توليد Salt عشوائي
+        function generateSalt(length = 16) {
+            return CryptoJS.lib.WordArray.random(length).toString();
+        }
+        
+        // دالة توليد IV عشوائي
+        function generateIV() {
+            return CryptoJS.lib.WordArray.random(16);
+        }
+        
+        // دالة التشفير الرئيسية
+        function encryptText() {
+            const originalText = document.getElementById('originalText').value;
+            const encryptionKey = document.getElementById('encryptionKey').value;
+            const method = document.getElementById('encryptionMethod').value;
+            
+            if (!originalText.trim()) {
+                showStatus('الرجاء إدخال نص للتشفير', true);
+                return;
+            }
+            
+            if (!encryptionKey.trim()) {
+                showStatus('الرجاء إدخال مفتاح تشفير', true);
+                return;
+            }
+            
+            try {
+                // توليد Salt و IV
+                const salt = generateSalt();
+                const iv = generateIV();
+                
+                // تحضير المفتاح مع Salt
+                const key = CryptoJS.PBKDF2(encryptionKey, salt, {
+                    keySize: method === 'AES' ? 256/32 : method === 'TripleDES' ? 192/32 : 128/32,
+                    iterations: 1000
+                });
+                
+                // التشفير حسب الخوارزمية المختارة
+                let encrypted;
+                switch(method) {
+                    case 'AES':
+                        encrypted = CryptoJS.AES.encrypt(originalText, key, { iv: iv });
+                        break;
+                    case 'TripleDES':
+                        encrypted = CryptoJS.TripleDES.encrypt(originalText, key, { iv: iv });
+                        break;
+                    case 'Rabbit':
+                        encrypted = CryptoJS.Rabbit.encrypt(originalText, key, { iv: iv });
+                        break;
+                    default:
+                        encrypted = CryptoJS.AES.encrypt(originalText, key, { iv: iv });
+                }
+                
+                // تجميع البيانات المشفرة مع metadata
+                const result = JSON.stringify({
+                    ciphertext: encrypted.toString(),
+                    salt: salt,
+                    iv: iv.toString(),
+                    method: method
+                });
+                
+                // تحويل النتيجة إلى Base64
+                const finalOutput = btoa(unescape(encodeURIComponent(result)));
+                
+                document.getElementById('encryptedText').value = finalOutput;
+                showStatus('تم التشفير بنجاح باستخدام ' + method);
+            } catch (e) {
+                showStatus('حدث خطأ أثناء التشفير: ' + e.message, true);
+                console.error(e);
+            }
+        }
+        
+        // دالة فك التشفير الرئيسية
+        function decryptText() {
+            const encryptedInput = document.getElementById('encryptedInput').value;
+            const encryptionKey = document.getElementById('encryptionKey').value;
+            
+            if (!encryptedInput.trim()) {
+                showStatus('الرجاء إدخال نص مشفر', true);
+                return;
+            }
+            
+            if (!encryptionKey.trim()) {
+                showStatus('الرجاء إدخال مفتاح تشفير', true);
+                return;
+            }
+            
+            try {
+                // فك Base64
+                const decoded = decodeURIComponent(escape(atob(encryptedInput)));
+                const encryptedData = JSON.parse(decoded);
+                
+                // تحضير المفتاح مع Salt
+                const key = CryptoJS.PBKDF2(encryptionKey, encryptedData.salt, {
+                    keySize: encryptedData.method === 'AES' ? 256/32 : encryptedData.method === 'TripleDES' ? 192/32 : 128/32,
+                    iterations: 1000
+                });
+                
+                // فك التشفير حسب الخوارزمية
+                let decrypted;
+                const iv = CryptoJS.enc.Hex.parse(encryptedData.iv);
+                
+                switch(encryptedData.method) {
+                    case 'AES':
+                        decrypted = CryptoJS.AES.decrypt(encryptedData.ciphertext, key, { iv: iv });
+                        break;
+                    case 'TripleDES':
+                        decrypted = CryptoJS.TripleDES.decrypt(encryptedData.ciphertext, key, { iv: iv });
+                        break;
+                    case 'Rabbit':
+                        decrypted = CryptoJS.Rabbit.decrypt(encryptedData.ciphertext, key, { iv: iv });
+                        break;
+                    default:
+                        decrypted = CryptoJS.AES.decrypt(encryptedData.ciphertext, key, { iv: iv });
+                }
+                
+                // تحويل النتيجة إلى نص
+                const finalDecrypted = decrypted.toString(CryptoJS.enc.Utf8);
+                
+                if (!finalDecrypted) {
+                    throw new Error('فشل فك التشفير - قد يكون المفتاح خاطئًا');
+                }
+                
+                document.getElementById('decryptedText').value = finalDecrypted;
+                showStatus('تم فك التشفير بنجاح باستخدام ' + encryptedData.method);
+            } catch (e) {
+                showStatus('فشل فك التشفير: ' + e.message, true);
+                console.error(e);
+            }
+        }
+        
+        // دالة مسح النص
+        function clearText(elementId) {
+            document.getElementById(elementId).value = '';
+            showStatus('تم مسح النص');
+        }
+        
+        // دالة نسخ النص
+        function copyToClipboard(elementId) {
+            const textarea = document.getElementById(elementId);
+            textarea.select();
+            document.execCommand('copy');
+            showStatus('تم نسخ النص إلى الحافظة');
+        }
+    </script>
+</body>
+</html>
